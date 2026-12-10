@@ -10,11 +10,13 @@ use Drupal\layout_builder\LayoutBuilderEvents;
 use Drupal\layout_builder\SectionComponent;
 use Drupal\layout_builder_styles\Entity\LayoutBuilderStyle;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that block styles reach the block wrapper and the smart buckets.
  */
 #[Group('leap_lb_smartstyles')]
+#[RunTestsInSeparateProcesses]
 final class BlockStylesRenderTest extends KernelTestBase {
 
   /**

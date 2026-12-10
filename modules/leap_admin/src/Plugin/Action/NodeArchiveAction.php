@@ -6,7 +6,6 @@ namespace Drupal\leap_admin\Plugin\Action;
 
 use Drupal\Core\Action\Attribute\Action;
 use Drupal\Core\Action\Plugin\Action\EntityActionBase;
-use Drupal\Core\Entity\EntityInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
 use Drupal\Core\Session\AccountInterface;
@@ -69,12 +68,12 @@ final class NodeArchiveAction extends EntityActionBase implements ContainerFacto
   /**
    * {@inheritdoc}
    */
-  public function execute(?EntityInterface $entity = NULL): void {
-    if (!$entity instanceof NodeInterface || !$this->access($entity)) {
+  public function execute(?object $object = NULL): void {
+    if (!$object instanceof NodeInterface || !$this->access($object)) {
       return;
     }
 
-    $updated_entity = $this->moderationService->transitionNode($entity, 'archived');
+    $updated_entity = $this->moderationService->transitionNode($object, 'archived');
 
     // Verification: Ensure the entity is actually archived (not published).
     if (!$updated_entity || $updated_entity->isPublished()) {

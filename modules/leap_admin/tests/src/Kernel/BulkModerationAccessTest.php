@@ -11,11 +11,13 @@ use Drupal\node\NodeInterface;
 use Drupal\Tests\content_moderation\Traits\ContentModerationTestTrait;
 use Drupal\Tests\user\Traits\UserCreationTrait;
 use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 
 /**
  * Tests that the bulk moderation actions respect transition permissions.
  */
 #[Group('leap_admin')]
+#[RunTestsInSeparateProcesses]
 final class BulkModerationAccessTest extends KernelTestBase {
 
   use ContentModerationTestTrait;
