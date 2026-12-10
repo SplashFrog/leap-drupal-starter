@@ -1,9 +1,9 @@
 name: 'Splash Frog - Starter - Block Utilities'
 core_version_requirement: ^11.3
+version: '2.1.0'
 type: module
-version: '2.0.0'
 description: 'Provides data extraction services and preprocessing utilities for building advanced blocks and paragraphs.'
 package: 'Splash Frog'
 dependencies:
   - drupal:block_content
-  - drupal:paragraphs
+  - paragraphs:paragraphs

@@ -2,12 +2,6 @@
 
 /**
  * @file
- */
-
-declare(strict_types=1);
-
-/**
- * @file
  * Hook implementations for the LEAP Starter - Media module.
  *
  * This module primarily acts as a bridging agent for discovering and
@@ -16,6 +10,9 @@ declare(strict_types=1);
  * used throughout the LEAP ecosystem.
  */
 
+declare(strict_types=1);
+
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Routing\RouteMatchInterface;
 
 /**
@@ -33,7 +30,7 @@ function leap_media_help(string $route_name, RouteMatchInterface $route_match): 
     $output .= '<p>' . t('This module serves as a helper to discover the Splash Frog Media Types recipe. The recipe itself installs and configures standard media types (Audio, Document, Image, Video, Remote Video) and their associated fields.') . '</p>';
     $output .= '<h3>' . t('Installation Instructions') . '</h3>';
     $output .= '<p>' . t('To install the pre-configured media types, you must run the following Drush command from your project root:') . '</p>';
-    $output .= '<pre><code>' . $command . '</code></pre>';
+    $output .= '<pre><code>' . Html::escape($command) . '</code></pre>';
     return $output;
   }
   return '';

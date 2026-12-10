@@ -9,21 +9,22 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Entity\RevisionableInterface;
 
 /**
- * Manages recursive publishing of nested components like Layout Builder and Paragraphs.
+ * Publishes nested Layout Builder blocks and Paragraphs with their parent.
  *
  * THE PROBLEM:
  * When an editor makes a Draft revision of a Node that contains Layout Builder
- * Inline Blocks or Paragraphs, those child entities also get new Draft revisions.
- * If the editor publishes the Node without opening the Edit form (e.g., via a View
- * bulk action or the Moderation state widget on the View tab), Drupal Core
- * publishes the Node, but FORGETS to publish the child Block/Paragraph revisions.
- * The public sees the new Node state, but the old block content.
+ * Inline Blocks or Paragraphs, those child entities also get new Draft
+ * revisions. If the editor publishes the Node without opening the Edit form
+ * (e.g., via a View bulk action or the Moderation state widget on the View
+ * tab), Drupal Core publishes the Node, but FORGETS to publish the child
+ * Block/Paragraph revisions. The public sees the new Node state, but the old
+ * block content.
  *
  * THE SOLUTION:
  * This service hooks into hook_entity_update, checks if the parent entity is
- * now the Default (Published) revision, and aggressively traverses its structure
- * to find any child entities that are still stuck in a Draft state, explicitly
- * promoting them to Default.
+ * now the Default (Published) revision, and aggressively traverses its
+ * structure to find any child entities that are still stuck in a Draft state,
+ * explicitly promoting them to Default.
  */
 final class RecursivePublishingService {
 
@@ -38,8 +39,7 @@ final class RecursivePublishingService {
   ) {}
 
   /**
-   * Recursively publishes draft revisions of inline blocks and paragraphs
-   * when their parent entity is published.
+   * Publishes draft inline blocks and paragraphs of a published parent.
    *
    * @param \Drupal\Core\Entity\EntityInterface $entity
    *   The parent entity that was just saved.
@@ -72,7 +72,8 @@ final class RecursivePublishingService {
             if (!empty($configuration['block_revision_id'])) {
               $block = $this->entityTypeManager->getStorage('block_content')->loadRevision($configuration['block_revision_id']);
 
-              // If the block is stuck in a non-default revision, promote and save it.
+              // If the block is stuck in a non-default revision, promote and
+              // save it.
               if ($block instanceof RevisionableInterface && !$block->isDefaultRevision()) {
                 $block->isDefaultRevision(TRUE);
                 $block->save();
@@ -92,7 +93,8 @@ final class RecursivePublishingService {
             if ($item->entity && $item->entity->getEntityTypeId() === 'paragraph') {
               $paragraph = $item->entity;
 
-              // If the paragraph is stuck in a non-default revision, promote and save it.
+              // If the paragraph is stuck in a non-default revision, promote
+              // and save it.
               if ($paragraph instanceof RevisionableInterface && !$paragraph->isDefaultRevision()) {
                 $paragraph->isDefaultRevision(TRUE);
                 $paragraph->save();

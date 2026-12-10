@@ -2,24 +2,21 @@
 
 /**
  * @file
+ * Hook implementations for the LEAP Starter - LB SmartStyles module.
+ *
+ * This module extends the contributed Layout Builder Styles module. Block
+ * classes still go on the block wrapper; the module also groups them into
+ * Twig variables (`smart_styles`, `smart_styles_combined`), and moves section
+ * classes into `layout_container` and `layout_styles`, so themes can apply
+ * them to deeper elements within SDCs.
  */
 
 declare(strict_types=1);
 
-/**
- * @file
- * Hook implementations for the LEAP Starter - LB SmartStyles module.
- *
- * This module extends the functionality of the contributed Layout Builder Styles
- * module. Instead of blindly injecting all CSS classes into the root wrapper,
- * it extracts, categorizes, and buckets the classes into granular Twig variables
- * (`smart_styles` and `layout_styles`), empowering frontend developers to apply
- * specific styling rules to deep DOM elements within SDCs.
- */
-
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\node\NodeInterface;
 use Drupal\media\MediaInterface;
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Routing\RouteMatchInterface;
 
 /**
@@ -41,13 +38,14 @@ function leap_lb_smartstyles_help(string $route_name, RouteMatchInterface $route
     $output .= '</ul>';
     $output .= '<h3>' . t('Installation Instructions') . '</h3>';
     $output .= '<p>' . t('To install the foundational spacing and alignment Layout Builder Styles, you must run the following Drush command from your project root:') . '</p>';
-    $output .= '<pre><code>' . $command . '</code></pre>';
-    $output .= '<p>' . t('A simple example of rendering the arrays in twig: <code>{{ layout_styles|join(\' \')|trim }}</code>') . '</p>';
+    $output .= '<pre><code>' . Html::escape($command) . '</code></pre>';
+    $output .= '<p>' . t("A simple example of rendering the arrays in twig: <code>{{ layout_styles|join(' ')|trim }}</code>") . '</p>';
     $output .= '<p>' . t('This module also helps in the rendering of Layout Builder Styles fields for blocks. By following a simple pattern, you can help keep these fields organized. The pattern is:') . '</p>';
     $output .= '<p>' . t('"block__{group_name}__{field_name}", where {group_name} is what you want the group label to say, and the {field_name} is the field name you desire. Use this pattern on the style group for the form organization.') . '</p>';
     $output .= '<p>' . t('By using this pattern on the block options (where the CSS classes are defined), it will open up options for you in twig. Those options are:') . '</p>';
     $output .= '<p>' . t('"smart_styles" - a multi-part array where the keys are the defined {group_name}. If you do not follow the pattern above, then they will be put into a "general" key.') . '</p>';
     $output .= '<p>' . t('"smart_styles_combined" - a simple array of all the CSS classes that can be added where you want in the twig file.') . '</p>';
+    $output .= '<p>' . t('Block style classes are also added to the block wrapper, exactly as Layout Builder Styles does, so these variables are optional.') . '</p>';
     $output .= '<h3>' . t('Smart Styles Manager Service') . '</h3>';
     $output .= '<p>' . t('Developers can interact with the underlying bucketing and form-alter logic using the <code>leap_lb_smartstyles.manager</code> service.') . '</p>';
     return $output;
@@ -93,10 +91,13 @@ function _leap_lb_smartstyles_layout_builder_styles_submit_block_form(array $for
  * and organizes them into the Twig variables defined in the hook_help text.
  */
 function leap_lb_smartstyles_preprocess_layout(array &$variables): void {
-  // 1. Handle permission-based library attachment for the Layout Builder UI helper.
+  // 1. Handle permission-based library attachment for the Layout Builder UI
+  // helper.
   $user = \Drupal::currentUser();
   $route_match = \Drupal::routeMatch();
   $entity = $route_match->getParameter('node') ?: $route_match->getParameter('media');
+  $variables['#cache']['contexts'][] = 'route';
+  $variables['#cache']['contexts'][] = 'user.permissions';
 
   if ($entity instanceof NodeInterface || $entity instanceof MediaInterface) {
     $bundle = $entity->bundle();

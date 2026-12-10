@@ -1,7 +1,7 @@
 name: 'Splash Frog - Starter - Administrative Enhancements'
 core_version_requirement: ^11.3
+version: '2.1.0'
 type: module
-version: '2.0.0'
 description: 'Provides custom action plugins and route subscribers for enhanced content administration.'
 package: 'Splash Frog'
 dependencies:

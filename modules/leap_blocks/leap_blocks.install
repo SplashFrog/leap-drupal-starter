@@ -2,14 +2,10 @@
 
 /**
  * @file
+ * Install hooks for the LEAP Starter - Block Utilities module.
  */
 
 declare(strict_types=1);
-
-/**
- * @file
- * Installation and update functions for the LEAP Starter - Block Utilities module.
- */
 
 /**
  * Implements hook_install().
