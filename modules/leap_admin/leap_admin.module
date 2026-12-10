@@ -2,19 +2,16 @@
 
 /**
  * @file
- */
-
-declare(strict_types=1);
-
-/**
- * @file
  * Hook implementations for the LEAP Starter - Admin module.
  *
  * This module provides core administrative enhancements, including bulk
  * moderation actions, routing overrides to improve the content management
- * experience, and environment indicators for the administration toolbar.
+ * experience, and a CSS fix for a Gin toolbar bug.
  */
 
+declare(strict_types=1);
+
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Routing\RouteMatchInterface;
 
 /**
@@ -32,7 +29,7 @@ function leap_admin_help(string $route_name, RouteMatchInterface $route_match): 
     $output .= '<p>' . t('The Splash Frog Administrative Enhancements module provides custom actions and core UI logic. When the accompanying recipe is installed, it provides improved Views for Content and Media management.') . '</p>';
     $output .= '<h3>' . t('Installation Instructions') . '</h3>';
     $output .= '<p>' . t('To install the enhanced Views and Pathauto patterns, you must run the following Drush command from your project root:') . '</p>';
-    $output .= '<pre><code>' . $command . '</code></pre>';
+    $output .= '<pre><code>' . Html::escape($command) . '</code></pre>';
     $output .= '<h3>' . t('Bulk Moderation Service') . '</h3>';
     $output .= '<p>' . t('Developers can use the <code>leap_admin.bulk_moderation</code> service to safely transition entities between moderation states across all translations.') . '</p>';
     $output .= '<h4>' . t('Example Usage:') . '</h4>';
@@ -53,14 +50,15 @@ function leap_admin_help(string $route_name, RouteMatchInterface $route_match): 
 /**
  * Implements hook_page_attachments().
  *
- * Attaches the environment indicator library to the page for authenticated
- * users with toolbar access. This provides a visual cue (via CSS) to help
- * administrators distinguish between local, dev, and production environments.
+ * Attaches a CSS fix for a Gin bug that shows the toolbar tray twice, for
+ * authenticated users with toolbar access.
  */
 function leap_admin_page_attachments(array &$attachments): void {
   $user = \Drupal::currentUser();
+  $attachments['#cache']['contexts'][] = 'user.permissions';
 
-  // Check if the user is authenticated and has permission to access the toolbar.
+  // Check if the user is authenticated and has permission to access the
+  // toolbar.
   if ($user->isAuthenticated() && $user->hasPermission('access toolbar')) {
     $attachments['#attached']['library'][] = 'leap_admin/gin_toolbar_environment_indicator';
   }

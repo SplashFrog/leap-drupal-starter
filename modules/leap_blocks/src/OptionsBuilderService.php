@@ -28,8 +28,8 @@ final class OptionsBuilderService {
    * Sets the internal array of fields to check for values.
    *
    * @param array<string|int, string> $list
-   *   An associative array mapping the desired output key to the Drupal field name.
-   *   Example: ['bg_color' => 'field_background_color'].
+   *   An associative array mapping the desired output key to the Drupal field
+   *   name. Example: ['bg_color' => 'field_background_color'].
    */
   public function setFieldList(array $list): void {
     $this->fieldList = $list;
@@ -58,8 +58,8 @@ final class OptionsBuilderService {
     $style_options = [];
 
     foreach ($this->fieldList as $option_key => $field_name) {
-      // If the developer provided a simple indexed array instead of an associative map,
-      // fallback to using the raw field name as the array key.
+      // If the developer provided a simple indexed array instead of an
+      // associative map, fallback to using the raw field name as the array key.
       $key = is_numeric($option_key) ? strtolower($field_name) : (string) $option_key;
 
       // Default to empty string to prevent Twig 'undefined variable' warnings.

@@ -4,22 +4,22 @@ declare(strict_types=1);
 
 namespace Drupal\leap_admin;
 
-use Drupal\Core\Entity\EntityTypeManagerInterface;
-use Drupal\Core\Entity\RevisionLogInterface;
-use Drupal\Core\Language\LanguageManagerInterface;
-use Drupal\Core\Session\AccountProxyInterface;
 use Drupal\Component\Datetime\TimeInterface;
-use Drupal\node\NodeInterface;
-use Drupal\workflows\Entity\Workflow;
+use Drupal\content_moderation\ModerationInformationInterface;
+use Drupal\content_moderation\StateTransitionValidationInterface;
+use Drupal\Core\Entity\EntityTypeManagerInterface;
+use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
+use Drupal\Core\Session\AccountInterface;
+use Drupal\Core\Session\AccountProxyInterface;
+use Drupal\node\NodeInterface;
 use Psr\Log\LoggerInterface;
 
 /**
- * Service to handle bulk moderation state transitions.
+ * Moves nodes to a new moderation state across all translations.
  *
- * This service provides a robust mechanism to transition nodes through
- * Content Moderation workflows while ensuring all translations are
- * kept in sync and revision logs are correctly maintained.
+ * Every transition is checked against the node's own workflow and the user's
+ * transition permissions, the same rules the node edit form enforces.
  */
 final class BulkModerationService {
 
@@ -27,13 +27,6 @@ final class BulkModerationService {
    * The module logger channel.
    */
   private readonly LoggerInterface $logger;
-
-  /**
-   * The workflows to validate against.
-   *
-   * @var string[]
-   */
-  private array $workflows = ['editorial'];
 
   /**
    * Constructs a new BulkModerationService.
@@ -48,6 +41,10 @@ final class BulkModerationService {
    *   The datetime service.
    * @param \Drupal\Core\Logger\LoggerChannelFactoryInterface $logger_factory
    *   The logger factory.
+   * @param \Drupal\content_moderation\ModerationInformationInterface $moderationInformation
+   *   The moderation information service.
+   * @param \Drupal\content_moderation\StateTransitionValidationInterface $transitionValidation
+   *   The state transition validation service.
    */
   public function __construct(
     private readonly EntityTypeManagerInterface $entityTypeManager,
@@ -55,16 +52,17 @@ final class BulkModerationService {
     private readonly AccountProxyInterface $currentUser,
     private readonly TimeInterface $time,
     LoggerChannelFactoryInterface $logger_factory,
+    private readonly ModerationInformationInterface $moderationInformation,
+    private readonly StateTransitionValidationInterface $transitionValidation,
   ) {
     $this->logger = $logger_factory->get('leap_admin');
   }
 
   /**
-   * Transitions a node to a new moderation state across all translations.
+   * Moves the latest revision of every translation to a new state.
    *
-   * This method identifies the latest revision for every enabled language,
-   * updates the moderation state, creates a new revision with an automated
-   * log message, and persists the changes.
+   * Nothing is saved unless the current user may make the transition on
+   * every translation.
    *
    * @param \Drupal\node\NodeInterface $node
    *   The node to transition.
@@ -72,134 +70,119 @@ final class BulkModerationService {
    *   The target moderation state (e.g., 'published', 'archived').
    *
    * @return \Drupal\node\NodeInterface|null
-   *   The updated node entity, or NULL if the transition failed.
+   *   The last saved translation, or NULL if the transition was refused.
    */
   public function transitionNode(NodeInterface $node, string $state): ?NodeInterface {
-    if (empty($state)) {
-      $this->logger->notice('No moderation state provided.');
-      return NULL;
-    }
+    $revisions = $this->getLatestTranslations($node);
 
-    if (!$this->validateWorkflowState($state)) {
-      $this->logger->notice("The moderation state '{$state}' does not exist in the configured workflows.");
-      return NULL;
-    }
-
-    $all_languages = $this->getAllEnabledLanguages();
-    $updated_node = NULL;
-
-    foreach ($all_languages as $langcode) {
-      if ($node->hasTranslation($langcode)) {
-        $this->logger->notice("Transitioning latest revision ($langcode) for node {$node->id()} to {$state}.");
-
-        $latest_revision = $this->getLatestRevision($node, $langcode);
-        $entity_to_update = $latest_revision ?: $node;
-
-        // Set the Moderation State.
-        $entity_to_update->set('moderation_state', $state);
-
-        // Update the Revision Log metadata.
-        if ($entity_to_update instanceof RevisionLogInterface) {
-          $entity_to_update->setRevisionCreationTime($this->time->getRequestTime());
-          $entity_to_update->setRevisionLogMessage("Bulk operation transitioned state to {$state}.");
-          $entity_to_update->setRevisionUserId($this->currentUser->id());
-        }
-
-        // Standard flags to ensure translations and sync-state are respected.
-        $entity_to_update->setSyncing(TRUE);
-        $entity_to_update->setRevisionTranslationAffected(TRUE);
-        $entity_to_update->save();
-
-        // Return the final state of the entity.
-        $updated_node = $entity_to_update;
+    foreach ($revisions as $revision) {
+      if (!$this->canTransition($revision, $state, $this->currentUser)) {
+        $this->logger->notice('Refused moving node @nid (@langcode) to @state.', [
+          '@nid' => $node->id(),
+          '@langcode' => $revision->language()->getId(),
+          '@state' => $state,
+        ]);
+        return NULL;
       }
+    }
+
+    $updated_node = NULL;
+    foreach ($revisions as $revision) {
+      $revision->set('moderation_state', $state);
+      $revision->setRevisionCreationTime($this->time->getRequestTime());
+      $revision->setRevisionLogMessage('Bulk operation moved this content to ' . $state . '.');
+      $revision->setRevisionUserId((int) $this->currentUser->id());
+      $revision->setRevisionTranslationAffected(TRUE);
+      $revision->save();
+      $updated_node = $revision;
     }
 
     return $updated_node;
   }
 
   /**
-   * Validates if a state exists in the monitored workflows.
-   *
-   * @param string $state_to_check
-   *   The machine name of the state.
-   *
-   * @return bool
-   *   TRUE if the state is valid within any configured workflow.
-   */
-  private function validateWorkflowState(string $state_to_check): bool {
-    foreach ($this->workflows as $wid) {
-      /** @var \Drupal\workflows\WorkflowInterface $workflow */
-      $workflow = Workflow::load($wid);
-      if ($workflow) {
-        $workflow_plugin = $workflow->getTypePlugin();
-        $states = $workflow_plugin->getStates();
-        if (isset($states[$state_to_check])) {
-          return TRUE;
-        }
-      }
-    }
-    return FALSE;
-  }
-
-  /**
-   * Retrieves the latest revision of a node for a specific language.
+   * Checks whether an account may move every translation to a state.
    *
    * @param \Drupal\node\NodeInterface $node
-   *   The base node.
-   * @param string $langcode
-   *   The target language code.
+   *   The node to check.
+   * @param string $state
+   *   The target moderation state.
+   * @param \Drupal\Core\Session\AccountInterface|null $account
+   *   The account to check, or NULL for the current user.
    *
-   * @return \Drupal\node\NodeInterface|null
-   *   The latest revision entity, translated if necessary.
+   * @return bool
+   *   TRUE if the transition is allowed on every translation.
    */
-  private function getLatestRevision(NodeInterface $node, string $langcode): ?NodeInterface {
-    $node_storage = $this->entityTypeManager->getStorage('node');
-
-    $latest_revision_ids = $node_storage->getQuery()
-      ->latestRevision()
-      ->condition('nid', $node->id())
-      ->accessCheck(FALSE)
-      ->execute();
-
-    if (!empty($latest_revision_ids)) {
-      $revision_id = key($latest_revision_ids);
-      /** @var \Drupal\node\NodeInterface $latest_revision */
-      $latest_revision = $node_storage->loadRevision($revision_id);
-
-      // Ensure we are working with the correct translation of the latest revision.
-      if ($latest_revision && $latest_revision->language()->getId() !== $langcode && $latest_revision->hasTranslation($langcode)) {
-        return $latest_revision->getTranslation($langcode);
+  public function isTransitionAllowed(NodeInterface $node, string $state, ?AccountInterface $account = NULL): bool {
+    $account ??= $this->currentUser;
+    foreach ($this->getLatestTranslations($node) as $revision) {
+      if (!$this->canTransition($revision, $state, $account)) {
+        return FALSE;
       }
-      return $latest_revision;
     }
-
-    return NULL;
+    return TRUE;
   }
 
   /**
-   * Helper function to get all enabled languages.
+   * Checks one revision against its workflow and the account's permissions.
    *
-   * Prioritizes the site's current language to the start of the array to
-   * ensure the default context is processed first.
+   * @param \Drupal\node\NodeInterface $revision
+   *   The revision to check.
+   * @param string $state
+   *   The target moderation state.
+   * @param \Drupal\Core\Session\AccountInterface $account
+   *   The account making the change.
    *
-   * @return string[]
-   *   An array of langcodes.
+   * @return bool
+   *   TRUE if the transition is allowed.
    */
-  private function getAllEnabledLanguages(): array {
-    $languages = $this->languageManager->getLanguages();
-    $current_language = $this->languageManager->getCurrentLanguage();
-
-    $langcodes = [];
-    $langcodes[] = $current_language->getId();
-
-    foreach ($languages as $langcode => $language) {
-      if ($langcode !== $current_language->getId()) {
-        $langcodes[] = $langcode;
-      }
+  private function canTransition(NodeInterface $revision, string $state, AccountInterface $account): bool {
+    $workflow = $this->moderationInformation->getWorkflowForEntity($revision);
+    if (!$workflow || !$workflow->getTypePlugin()->hasState($state)) {
+      return FALSE;
     }
 
-    return $langcodes;
+    $original_state = $this->moderationInformation->getOriginalState($revision);
+    if (!$original_state->canTransitionTo($state)) {
+      return FALSE;
+    }
+
+    return $this->transitionValidation->isTransitionValid(
+      $workflow,
+      $original_state,
+      $workflow->getTypePlugin()->getState($state),
+      $account,
+      $revision,
+    );
+  }
+
+  /**
+   * Loads the latest revision of each translation the node has.
+   *
+   * The site's current language comes first.
+   *
+   * @param \Drupal\node\NodeInterface $node
+   *   The node.
+   *
+   * @return \Drupal\node\NodeInterface[]
+   *   The latest revision of each translation.
+   */
+  private function getLatestTranslations(NodeInterface $node): array {
+    /** @var \Drupal\Core\Entity\RevisionableStorageInterface $storage */
+    $storage = $this->entityTypeManager->getStorage('node');
+    /** @var \Drupal\node\NodeInterface|null $latest */
+    $latest = $storage->loadRevision($storage->getLatestRevisionId($node->id()));
+    $latest ??= $node;
+
+    $current = $this->languageManager->getCurrentLanguage()->getId();
+    $langcodes = array_keys($latest->getTranslationLanguages());
+    usort($langcodes, fn(string $a, string $b): int => ($b === $current) <=> ($a === $current));
+
+    $revisions = [];
+    foreach ($langcodes as $langcode) {
+      $revisions[] = $latest->getTranslation($langcode);
+    }
+    return $revisions;
   }
 
 }

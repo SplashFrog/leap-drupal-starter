@@ -22,7 +22,7 @@ third_party_settings:
     image_field: _none
 id: document
 label: Document
-description: 'A media type to manage different document types (PDF, Excel, Word, Text, Zip, etc.).'
+description: 'Currently accepts txt, doc, docx and pdf; you can change the allowed file types in the field settings at any time.'
 source: file
 queue_thumbnail_downloads: false
 new_revision: true

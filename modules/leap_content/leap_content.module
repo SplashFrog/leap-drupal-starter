@@ -2,12 +2,6 @@
 
 /**
  * @file
- */
-
-declare(strict_types=1);
-
-/**
- * @file
  * Hook implementations for the LEAP Starter - Content Lifecycle module.
  *
  * This module addresses significant edge-cases in Drupal Core's Content
@@ -16,7 +10,10 @@ declare(strict_types=1);
  * state of their parent Node.
  */
 
+declare(strict_types=1);
+
 use Drupal\Core\Entity\EntityInterface;
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Routing\RouteMatchInterface;
 
 /**
@@ -34,7 +31,7 @@ function leap_content_help(string $route_name, RouteMatchInterface $route_match)
     $output .= '<p>' . t('The Splash Frog Content Lifecycle module protects your site against a known Drupal Core issue where nested Layout Builder blocks and Paragraphs fail to publish when their parent entity is published from a draft state.') . '</p>';
     $output .= '<h3>' . t('Installation Instructions') . '</h3>';
     $output .= '<p>' . t('To install the pre-configured Basic, Home, and Landing content types (with Layout Builder and Workflow support), you must run the following Drush command from your project root:') . '</p>';
-    $output .= '<pre><code>' . $command . '</code></pre>';
+    $output .= '<pre><code>' . Html::escape($command) . '</code></pre>';
     $output .= '<h3>' . t('Recursive Publishing Service') . '</h3>';
     $output .= '<p>' . t('The module provides the <code>leap_content.recursive_publishing</code> service which hooks directly into the entity update cycle. No developer action is required; it automatically recursively publishes nested Draft revisions of Inline Blocks and Entity Reference Revisions (Paragraphs) whenever a host Node is fully published.') . '</p>';
 
@@ -49,9 +46,6 @@ function leap_content_help(string $route_name, RouteMatchInterface $route_match)
  *
  * Intercepts the save cycle of an entity to evaluate if its nested components
  * need to be synchronized with its new "Published" state.
- *
- * @param \Drupal\Core\Entity\EntityInterface $entity
- *   The entity that has just been updated.
  */
 function leap_content_entity_update(EntityInterface $entity): void {
   /** @var \Drupal\leap_content\Service\RecursivePublishingService $service */

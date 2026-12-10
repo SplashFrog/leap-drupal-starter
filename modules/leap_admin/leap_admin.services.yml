@@ -12,3 +12,5 @@ services:
       - '@current_user'
       - '@datetime.time'
       - '@logger.factory'
+      - '@content_moderation.moderation_information'
+      - '@content_moderation.state_transition_validation'

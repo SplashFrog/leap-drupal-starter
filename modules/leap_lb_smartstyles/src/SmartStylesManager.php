@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\leap_lb_smartstyles;
 
+use Drupal\Component\Utility\Html;
 use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
@@ -86,7 +87,7 @@ final class SmartStylesManager {
       $group_name = str_replace('_', ' ', $group_id);
       $form[$group_id] = [
         '#type' => 'details',
-        '#title' => ucwords(strtolower($group_name)),
+        '#title' => Html::escape(ucwords(strtolower($group_name))),
         '#group' => self::FORM_GROUP_NAME,
       ];
 
@@ -204,11 +205,14 @@ final class SmartStylesManager {
    *
    * @param array $selected_ids
    *   The selected style IDs.
+   * @param bool $in_preview
+   *   TRUE in the Layout Builder preview, where styles set to hide their
+   *   classes in preview are skipped.
    *
    * @return array
    *   A multidimensional array of CSS classes keyed by group name.
    */
-  public function bucketBlockStyles(array $selected_ids): array {
+  public function bucketBlockStyles(array $selected_ids, bool $in_preview = FALSE): array {
     $buckets = [];
     $style_storage = $this->entityTypeManager->getStorage('layout_builder_style');
 
@@ -219,7 +223,7 @@ final class SmartStylesManager {
 
       /** @var \Drupal\layout_builder_styles\LayoutBuilderStyleInterface $style */
       $style = $style_storage->load($id);
-      if (!$style) {
+      if (!$style || ($in_preview && $style->get('hide_classes_in_preview'))) {
         continue;
       }
 

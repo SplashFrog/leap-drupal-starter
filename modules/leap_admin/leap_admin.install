@@ -2,23 +2,21 @@
 
 /**
  * @file
+ * Installation and update routines for the LEAP Starter - Admin module.
  */
 
 declare(strict_types=1);
 
 /**
- * @file
- * Installation and update routines for the LEAP Starter - Admin module.
- */
-
-/**
  * Implements hook_install().
  *
  * Sets the module weight to ensure route subscribers execute with the
- * correct priority and provides a messenger prompt for the administrative recipe.
+ * correct priority and provides a messenger prompt for the administrative
+ * recipe.
  */
 function leap_admin_install(): void {
-  // Ensure this module runs after core modules for route subscribing priorities.
+  // Ensure this module runs after core modules for route subscribing
+  // priorities.
   module_set_weight('leap_admin', 1);
 
   // Dynamically determine the path for the recipe command.

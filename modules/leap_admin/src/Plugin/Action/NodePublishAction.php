@@ -48,7 +48,7 @@ final class NodePublishAction extends EntityActionBase implements ContainerFacto
     $plugin_id,
     $plugin_definition,
     EntityTypeManagerInterface $entity_type_manager,
-    private readonly BulkModerationService $moderationService,
+    protected readonly BulkModerationService $moderationService,
   ) {
     parent::__construct($configuration, $plugin_id, $plugin_definition, $entity_type_manager);
   }
@@ -70,8 +70,7 @@ final class NodePublishAction extends EntityActionBase implements ContainerFacto
    * {@inheritdoc}
    */
   public function execute(?EntityInterface $entity = NULL): void {
-    // Permission and Type guard.
-    if (!$entity instanceof NodeInterface || !$entity->access('update')) {
+    if (!$entity instanceof NodeInterface || !$this->access($entity)) {
       return;
     }
 
@@ -91,7 +90,8 @@ final class NodePublishAction extends EntityActionBase implements ContainerFacto
       return $return_as_object ? AccessResult::forbidden() : FALSE;
     }
 
-    $access = $object->access('update', $account, TRUE);
+    $access = $object->access('update', $account, TRUE)
+      ->andIf(AccessResult::allowedIf($this->moderationService->isTransitionAllowed($object, 'published', $account))->setCacheMaxAge(0));
     return $return_as_object ? $access : $access->isAllowed();
   }
 
