@@ -2,12 +2,15 @@ name: 'Splash Frog - Admin Enhancements'
 description: 'Provides enhanced Content and Media management views, custom bulk actions, and general pathauto patterns.'
 type: 'Site-Building'
 install:
-  - leap_admin
+  - better_exposed_filters
   - content_moderation
   - field
+  - image
+  - leap_admin
+  - media
+  - media_library
   - moderated_content_bulk_publish
   - node
-  - media
   - path
   - pathauto
   - text
@@ -17,8 +20,12 @@ install:
 config:
   strict: false
   import:
+    image:
+      - image.style.thumbnail
+    media_library:
+      - core.entity_view_mode.media.media_library
+      - image.style.media_library
     leap_admin: '*'
   actions:
-    views.view.moderated_content:
-      simple_config_update:
-        status: false
+    ?views.view.moderated_content:
+      setStatus: false

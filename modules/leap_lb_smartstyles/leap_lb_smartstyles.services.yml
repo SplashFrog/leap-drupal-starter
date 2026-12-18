@@ -1,13 +1,20 @@
+parameters:
+  leap_lb_smartstyles.skip_procedural_hook_scan: true
+
 services:
+  _defaults:
+    autoconfigure: true
+
   leap_lb_smartstyles.manager:
     class: Drupal\leap_lb_smartstyles\SmartStylesManager
-    arguments: ['@entity_type.manager', '@config.factory']
+    arguments:
+      - '@entity_type.manager'
 
   leap_lb_smartstyles.render_block_component_subscriber:
     class: Drupal\leap_lb_smartstyles\EventSubscriber\BlockComponentRenderArraySubscriber
     decorates: layout_builder_styles.render_block_component_subscriber
-    arguments: 
+    arguments:
       - '@leap_lb_smartstyles.render_block_component_subscriber.inner'
       - '@leap_lb_smartstyles.manager'
     tags:
-    - { name: 'event_subscriber' }
+      - { name: 'event_subscriber' }

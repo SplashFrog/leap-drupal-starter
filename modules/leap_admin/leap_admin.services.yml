@@ -1,4 +1,10 @@
+parameters:
+  leap_admin.skip_procedural_hook_scan: true
+
 services:
+  _defaults:
+    autoconfigure: true
+
   leap_admin.route_subscriber:
     class: Drupal\leap_admin\Routing\AdminRouteSubscriber
     tags:

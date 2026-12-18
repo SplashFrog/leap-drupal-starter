@@ -3,6 +3,8 @@ description: 'Provides basic configuration for user accounts, including First Na
 type: 'Site-Building'
 install:
   - field
+  - leap_users
+  - path
   - text
   - user
 config:

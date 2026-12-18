@@ -3,4 +3,8 @@ description: 'Provides configuration for a basic "General" content block with a 
 type: 'Site-Building'
 install:
   - block_content
+  - language
+  - leap_blocks
   - text
+config:
+  strict: false

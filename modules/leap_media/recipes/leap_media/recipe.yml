@@ -7,6 +7,7 @@ install:
   - file
   - image
   - language
+  - leap_media
   - media
   - media_library
   - media_entity_download
@@ -15,3 +16,6 @@ install:
   - simple_sitemap
 config:
   strict: false
+  import:
+    media_library:
+      - image.style.media_library

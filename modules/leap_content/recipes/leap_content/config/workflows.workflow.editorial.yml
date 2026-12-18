@@ -1,10 +1,6 @@
 langcode: en
 status: true
 dependencies:
-  config:
-    - node.type.basic
-    - node.type.home
-    - node.type.landing
   module:
     - content_moderation
 id: editorial
@@ -79,9 +75,5 @@ type_settings:
         - archived
       to: published
       weight: 4
-  entity_types:
-    node:
-      - basic
-      - home
-      - landing
+  entity_types: {  }
   default_moderation_state: draft

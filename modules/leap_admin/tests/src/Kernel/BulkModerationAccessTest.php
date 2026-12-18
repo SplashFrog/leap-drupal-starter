@@ -56,8 +56,7 @@ final class BulkModerationAccessTest extends KernelTestBase {
 
     NodeType::create(['type' => 'page', 'name' => 'Page'])->save();
     $workflow = $this->createEditorialWorkflow();
-    $workflow->getTypePlugin()->addEntityTypeAndBundle('node', 'page');
-    $workflow->save();
+    $this->addEntityTypeAndBundleToWorkflow($workflow, 'node', 'page');
 
     // Take user 1 so the test users below are not the super user.
     $this->createUser();

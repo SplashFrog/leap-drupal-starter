@@ -1,6 +1,6 @@
 {
   "name": "splashfrog/leap-starter",
-  "description": "The architectural foundation for enterprise Drupal 11 applications.",
+  "description": "The architectural foundation for enterprise Drupal 11 and 12 applications.",
   "type": "drupal-module",
   "homepage": "https://github.com/SplashFrog/leap-drupal-starter",
   "authors": [
@@ -17,7 +17,7 @@
   },
   "require": {
     "php": ">=8.3",
-    "drupal/core": "^11.3",
+    "drupal/core": "^11.3 || ^12",
     "drupal/layout_builder_styles": "^2.0",
     "drupal/pathauto": "^1.12",
     "drupal/paragraphs": "^1.17"
@@ -27,7 +27,9 @@
       "Drupal\\leap_admin\\": "modules/leap_admin/src/",
       "Drupal\\leap_blocks\\": "modules/leap_blocks/src/",
       "Drupal\\leap_content\\": "modules/leap_content/src/",
-      "Drupal\\leap_lb_smartstyles\\": "modules/leap_lb_smartstyles/src/"
+      "Drupal\\leap_lb_smartstyles\\": "modules/leap_lb_smartstyles/src/",
+      "Drupal\\leap_media\\": "modules/leap_media/src/",
+      "Drupal\\leap_users\\": "modules/leap_users/src/"
     }
   },
   "license": "GPL-2.0-or-later"

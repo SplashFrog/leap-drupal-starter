@@ -10,15 +10,9 @@ declare(strict_types=1);
 /**
  * Implements hook_install().
  *
- * Sets the module weight to ensure route subscribers execute with the
- * correct priority and provides a messenger prompt for the administrative
- * recipe.
+ * Provides a messenger prompt for the administrative recipe.
  */
 function leap_admin_install(): void {
-  // Ensure this module runs after core modules for route subscribing
-  // priorities.
-  module_set_weight('leap_admin', 1);
-
   // Dynamically determine the path for the recipe command.
   $module_path = \Drupal::service('extension.list.module')->getPath('leap_admin');
   $command = "drush recipe $module_path/recipes/leap_admin";

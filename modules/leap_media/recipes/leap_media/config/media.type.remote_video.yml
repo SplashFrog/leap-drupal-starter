@@ -19,7 +19,7 @@ third_party_settings:
     unpublish_required: false
     unpublish_revision: false
   crop:
-    image_field: null
+    image_field: _none
 id: remote_video
 label: 'Remote Video'
 description: "A media type to manage the websites' remote video's hosted on services like YouTube or Vimeo."

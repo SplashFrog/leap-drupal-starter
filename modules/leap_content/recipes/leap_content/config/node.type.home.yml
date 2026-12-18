@@ -4,7 +4,6 @@ dependencies:
   module:
     - menu_ui
     - scheduler
-    - search_api_exclude
 third_party_settings:
   menu_ui:
     available_menus:
@@ -23,8 +22,6 @@ third_party_settings:
     unpublish_enable: true
     unpublish_required: false
     unpublish_revision: false
-  search_api_exclude:
-    enabled: true
 name: 'Home Page'
 type: home
 description: 'A special content type that will leverage Layout Builder, Workflows, and more. This should be used specifically to help create and define unique frontpages for your website.'

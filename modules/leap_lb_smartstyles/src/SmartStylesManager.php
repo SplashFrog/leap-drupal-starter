@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Drupal\leap_lb_smartstyles;
 
 use Drupal\Component\Utility\Html;
-use Drupal\Core\Config\ConfigFactoryInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Render\Element\VerticalTabs;
+use Drupal\layout_builder\Form\ConfigureBlockFormBase;
+use Drupal\layout_builder_styles\LayoutBuilderStyleInterface;
 
 /**
  * Manages the logic for extracting and organizing Layout Builder Smart Styles.
@@ -40,12 +41,9 @@ final class SmartStylesManager {
    *
    * @param \Drupal\Core\Entity\EntityTypeManagerInterface $entityTypeManager
    *   The entity type manager to load style configs.
-   * @param \Drupal\Core\Config\ConfigFactoryInterface $configFactory
-   *   The config factory.
    */
   public function __construct(
     private readonly EntityTypeManagerInterface $entityTypeManager,
-    private readonly ConfigFactoryInterface $configFactory,
   ) {}
 
   /**
@@ -97,13 +95,43 @@ final class SmartStylesManager {
       }
     }
 
-    // Ensure our custom submit handler runs first, as the contrib module's
-    // handler does not know how to traverse vertical tab arrays.
-    if (isset($form['#submit']) && in_array(self::LEGACY_SUBMIT_HANDLER, $form['#submit'], TRUE)) {
+    // Replace the contrib submit handler wherever Layout Builder Styles
+    // attached it, as it does not traverse our vertical tab groups.
+    if (isset($form['#submit']) && is_array($form['#submit'])) {
       $key = array_search(self::LEGACY_SUBMIT_HANDLER, $form['#submit'], TRUE);
-      unset($form['#submit'][$key]);
-      array_unshift($form['#submit'], '_leap_lb_smartstyles_layout_builder_styles_submit_block_form');
+      if ($key !== FALSE) {
+        unset($form['#submit'][$key]);
+        array_unshift($form['#submit'], [self::class, 'submitBlockForm']);
+      }
     }
+    if (isset($form['actions']['submit']['#submit']) && is_array($form['actions']['submit']['#submit'])) {
+      $key = array_search(self::LEGACY_SUBMIT_HANDLER, $form['actions']['submit']['#submit'], TRUE);
+      if ($key !== FALSE) {
+        unset($form['actions']['submit']['#submit'][$key]);
+        array_unshift($form['actions']['submit']['#submit'], [self::class, 'submitBlockForm']);
+      }
+    }
+  }
+
+  /**
+   * Custom submit handler for reorganized Layout Builder block style forms.
+   *
+   * @param array $form
+   *   The form array.
+   * @param \Drupal\Core\Form\FormStateInterface $form_state
+   *   The form state.
+   */
+  public static function submitBlockForm(array $form, FormStateInterface $form_state): void {
+    $form_object = $form_state->getFormObject();
+    if (!$form_object instanceof ConfigureBlockFormBase) {
+      return;
+    }
+
+    $component = $form_object->getCurrentComponent();
+    /** @var self $manager */
+    $manager = \Drupal::service('leap_lb_smartstyles.manager');
+    $selected_styles = $manager->getStylesFromFormState($form_state);
+    $component->set('layout_builder_styles_style', $selected_styles);
   }
 
   /**
@@ -152,7 +180,7 @@ final class SmartStylesManager {
    *   The layout preprocess variables.
    */
   public function processLayoutVariables(array &$variables): void {
-    if (!isset($variables['settings']['layout_builder_styles_style'])) {
+    if (!isset($variables['settings']['layout_builder_styles_style']) || !is_array($variables['settings']['layout_builder_styles_style'])) {
       return;
     }
 
@@ -164,25 +192,25 @@ final class SmartStylesManager {
     $style_storage = $this->entityTypeManager->getStorage('layout_builder_style');
 
     foreach ($selected_ids as $id) {
-      /** @var \Drupal\layout_builder_styles\LayoutBuilderStyleInterface $style */
       $style = $style_storage->load($id);
-      if (!$style) {
+      if (!$style instanceof LayoutBuilderStyleInterface) {
         continue;
       }
 
-      $classes = preg_split('/\r\n|\r|\n/', $style->getClasses() ?: '');
+      $classes = preg_split('/\r\n|\r|\n/', $style->getClasses() ?: '') ?: [];
 
       // Clean up the main attributes array (remove Dumb Styles).
-      if (isset($variables['attributes']['class'])) {
+      if (isset($variables['attributes']['class']) && is_array($variables['attributes']['class'])) {
         $variables['attributes']['class'] = array_diff($variables['attributes']['class'], $classes);
       }
 
+      $style_id = (string) $id;
       // Handle Container logic based on specific machine names.
-      if (str_starts_with($id, 'layout_container__')) {
-        if ($id === 'layout_container__full_width') {
+      if (str_starts_with($style_id, 'layout_container__')) {
+        if ($style_id === 'layout_container__full_width') {
           $variables['layout_full_width'] = TRUE;
         }
-        elseif ($id === 'layout_container__centered') {
+        elseif ($style_id === 'layout_container__centered') {
           $variables['layout_full_width'] = FALSE;
         }
         else {
@@ -221,15 +249,14 @@ final class SmartStylesManager {
         continue;
       }
 
-      /** @var \Drupal\layout_builder_styles\LayoutBuilderStyleInterface $style */
       $style = $style_storage->load($id);
-      if (!$style || ($in_preview && $style->get('hide_classes_in_preview'))) {
+      if (!$style instanceof LayoutBuilderStyleInterface || ($in_preview && $style->get('hide_classes_in_preview'))) {
         continue;
       }
 
-      $parts = explode('__', $id);
+      $parts = explode('__', (string) $id);
       $bucket_id = $parts[1] ?? 'general';
-      $classes = preg_split('/\r\n|\r|\n/', $style->getClasses() ?: '');
+      $classes = preg_split('/\r\n|\r|\n/', $style->getClasses() ?: '') ?: [];
 
       $buckets[$bucket_id] = array_merge($buckets[$bucket_id] ?? [], $classes);
     }

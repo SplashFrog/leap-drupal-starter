@@ -6,19 +6,26 @@ install:
   - content_moderation
   - editor
   - field
+  - language
   - layout_builder
   - layout_builder_restrictions
   - layout_discovery
+  - leap_content
   - menu_ui
   - moderated_content_bulk_publish
   - node
   - path
   - scheduler
   - scheduler_content_moderation_integration
-  - search_api_exclude
   - simple_sitemap
   - text
   - user
   - workflows
 config:
   strict: false
+  actions:
+    workflows.workflow.editorial:
+      addNodeTypes:
+        - basic
+        - home
+        - landing
